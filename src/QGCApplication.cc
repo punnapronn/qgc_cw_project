@@ -35,6 +35,7 @@
 
 #include "QGC.h"
 #include "QGCApplication.h"
+#include "QGCCwGimbalController.h" //edit
 #include "CmdLineOptParser.h"
 #include "UDPLink.h"
 #include "LinkManager.h"
@@ -374,6 +375,11 @@ QGCApplication::QGCApplication(int &argc, char* argv[], bool unitTesting)
 #endif /* __mobile__ */
 
     _checkForNewVersion();
+
+    // edit
+    qWarning() << "[CW] Creating GimbalController...";
+    _cwGimbalController = new QGCCwGimbalController(this);
+    qDebug() << "[CW] Gimbal controller attached to QGCApplication";
 }
 
 void QGCApplication::_exitWithError(QString errorMessage)
@@ -455,6 +461,7 @@ void QGCApplication::_initCommon()
     static const char* kQGCVehicle      = "QGroundControl.Vehicle";
     static const char* kQGCTemplates    = "QGroundControl.Templates";
 
+    _cwGimbalController = new QGCCwGimbalController(this); //edit
     QSettings settings;
 
     // Register our Qml objects
@@ -488,6 +495,15 @@ void QGCApplication::_initCommon()
     qmlRegisterUncreatableType<LogReplayLink>       (kQGroundControl,                       1, 0, "LogReplayLink",              kRefOnly);
     qmlRegisterUncreatableType<InstrumentValueData> (kQGroundControl,                       1, 0, "InstrumentValueData",        kRefOnly);
     qmlRegisterType<LogReplayLinkController>        (kQGroundControl,                       1, 0, "LogReplayLinkController");
+    //edit
+    qmlRegisterSingletonType<QGCCwGimbalController>(
+    "QGC.CW", 1, 0,
+    "CwGimbal",
+    [](QQmlEngine*, QJSEngine*) -> QObject* {
+        return new QGCCwGimbalController();
+    });
+    //
+
 #if !defined(QGC_DISABLE_MAVLINK_INSPECTOR)
     qmlRegisterUncreatableType<MAVLinkChartController> (kQGroundControl,                    1, 0, "MAVLinkChart",               kRefOnly);
 #endif
@@ -526,6 +542,8 @@ void QGCApplication::_initCommon()
     qmlRegisterType<TerrainProfile>                 ("QGroundControl.Controls",             1, 0, "TerrainProfile");
     qmlRegisterType<ToolStripAction>                ("QGroundControl.Controls",             1, 0, "ToolStripAction");
     qmlRegisterType<ToolStripActionList>            ("QGroundControl.Controls",             1, 0, "ToolStripActionList");
+    qmlRegisterType<QGCCwGimbalController>          ("QGroundControl.CW",                   1, 0, "CwGimbalController"); //edit
+
 
 #ifndef __mobile__
 #ifndef NO_SERIAL_LINK
@@ -556,6 +574,16 @@ void QGCApplication::_initCommon()
 bool QGCApplication::_initForNormalAppBoot()
 {
     QSettings settings;
+    //edit
+    qmlRegisterSingletonType<QGCCwGimbalController>(
+        "QGC.Gimbal",        // import name
+        1, 0,
+        "QGCCwGimbalController",
+        [](QQmlEngine*, QJSEngine*) -> QObject* {
+            return new QGCCwGimbalController();
+        }
+    );
+    //
 
     _qmlAppEngine = toolbox()->corePlugin()->createQmlApplicationEngine(this);
     toolbox()->corePlugin()->createRootWindow(_qmlAppEngine);

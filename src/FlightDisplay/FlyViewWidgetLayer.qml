@@ -127,10 +127,12 @@ Item {
         anchors.right:              parent.right
         width:                      _rightPanelWidth
         spacing:                    _toolsMargin
-        visible:                    QGroundControl.corePlugin.options.flyView.showInstrumentPanel && multiVehiclePanelSelector.showSingleVehiclePanel
+        //visible:                    QGroundControl.corePlugin.options.flyView.showInstrumentPanel && multiVehiclePanelSelector.showSingleVehiclePanel
         availableHeight:            parent.height - y - _toolsMargin
         anchors.rightMargin: ScreenTools.isMobile ? -_rightPanelWidth/4 : ScreenTools.defaultFontPixelWidth
         property real rightInset: visible ? parent.width - x : 0
+        visible: _mainWindowIsMap //edit
+
     }
 
     PhotoVideoControl {
@@ -274,13 +276,23 @@ Item {
         id:zoomRect
         width:ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth*3.8 : ScreenTools.defaultFontPixelWidth*3
         height: ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth*17.4 :ScreenTools.defaultFontPixelWidth*14.2
-        anchors.bottom: parent.bottom
+        // anchors.bottom: parent.bottom
+        anchors.top: parent.top //edit
         anchors.right: parent.right
-        anchors.rightMargin: isVisibleBtn ? (ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth * 15 : ScreenTools.defaultFontPixelWidth * 22) : ( ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth : ScreenTools.defaultFontPixelWidth * 2)
+        //anchors.rightMargin: isVisibleBtn ? (ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth * 15 : ScreenTools.defaultFontPixelWidth * 22) : ( ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth : ScreenTools.defaultFontPixelWidth * 2)
+        anchors.rightMargin: isVisibleBtn
+            ? (ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth * 6
+                                    : ScreenTools.defaultFontPixelWidth * 12)
+            : (ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth * 0.5
+                                    : ScreenTools.defaultFontPixelWidth * 1)
+
         anchors.bottomMargin: ScreenTools.isMobile ?  ScreenTools.defaultFontPixelWidth * 1.3 : ScreenTools.defaultFontPixelWidth * 6
         color: ScreenTools.isMobile ? Qt.rgba(1,1,1,0.4) : Qt.rgba(0,0,0,0.35)
         radius: ScreenTools.defaultFontPixelWidth / 2
         z:QGroundControl.zOrderTopMost
+        visible: !_mainWindowIsMap //edit
+
+
 
         Item{
             id:headerColumn
@@ -504,7 +516,8 @@ Item {
         anchors.top:            parent.top
         z:                      QGroundControl.zOrderWidgets
         maxHeight:              parent.height - y - parentToolInsets.bottomEdgeLeftInset - _toolsMargin
-        visible:                !QGroundControl.videoManager.fullScreen
+        //visible:                !QGroundControl.videoManager.fullScreen
+        visible: _mainWindowIsMap //edit
 
         onDisplayPreFlightChecklist: mainWindow.showPopupDialogFromComponent(preFlightChecklistPopup)
 

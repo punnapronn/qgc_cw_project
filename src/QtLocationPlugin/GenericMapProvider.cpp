@@ -9,6 +9,7 @@
 #include "GenericMapProvider.h"
 #include "QGCApplication.h"
 #include "SettingsManager.h"
+#include "QGCApplication.h" //edit
 
 static const QString JapanStdMapUrl = QStringLiteral("https://cyberjapandata.gsi.go.jp/xyz/std/%1/%2/%3.png");
 

@@ -40,6 +40,7 @@
 class QQmlApplicationEngine;
 class QGCSingleton;
 class QGCToolbox;
+class QGCCwGimbalController; //edit
 
 /**
  * @brief The main application and management class.
@@ -197,6 +198,8 @@ private:
     static const int            _missingParamsDelayedDisplayTimerTimeout = 1000;    ///< Timeout to wait for next missing fact to come in before display
     QTimer                      _missingParamsDelayedDisplayTimer;                  ///< Timer use to delay missing fact display
     QList<QPair<int,QString>>   _missingParams;                                     ///< List of missing parameter component id:name
+
+    QGCCwGimbalController* _cwGimbalController = nullptr; //edit
 
     QQmlApplicationEngine* _qmlAppEngine        = nullptr;
     bool                _logOutput              = false;    ///< true: Log Qt debug output to file

@@ -3892,20 +3892,24 @@ void Vehicle::gimbalControlValue(double pitch, double yaw)
 
 void Vehicle::gimbalPitchStep(int direction)
 {
-    if(_haveGimbalData) {
-        //qDebug() << "Pitch:" << _curGimbalPitch << direction << (_curGimbalPitch + direction);
+    qDebug() << "[VEHICLE] gimbalPitchStep received direction:" << direction;
+
+    // if(_haveGimbalData) { 
         double p = static_cast<double>(_curGimbalPitch + direction);
         gimbalControlValue(p, static_cast<double>(_curGimbalYaw));
-    }
+        qDebug() << "[VEHICLE] Executing gimbalControlValue Pitch:" << p;
+    // }
 }
 
 void Vehicle::gimbalYawStep(int direction)
 {
-    if(_haveGimbalData) {
-        //qDebug() << "Yaw:" << _curGimbalYaw << direction << (_curGimbalYaw + direction);
+    qDebug() << "[VEHICLE] gimbalYawStep received direction:" << direction;
+
+    // if(_haveGimbalData) {
         double y = static_cast<double>(_curGimbalYaw + direction);
         gimbalControlValue(static_cast<double>(_curGimbalPitch), y);
-    }
+        qDebug() << "[VEHICLE] Executing gimbalControlValue Yaw:" << y;
+    // }
 }
 
 void Vehicle::centerGimbal()

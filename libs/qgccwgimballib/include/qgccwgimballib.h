@@ -20,9 +20,9 @@
 #include <stdint.h>
 
 
-
 class QGCCwGimbalLibPrivate;
 class ConfigTemplate ;
+
 class QGCCwGimbalLib : public QObject
 {
     Q_OBJECT

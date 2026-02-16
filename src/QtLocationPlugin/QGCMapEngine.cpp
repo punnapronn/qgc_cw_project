@@ -15,6 +15,9 @@
  *   @author Gus Grubba <gus@auterion.com>
  *
  */
+
+#include "QGCApplication.h" //edit
+
 #include "QGCApplication.h"
 #include "AppSettings.h"
 #include "SettingsManager.h"

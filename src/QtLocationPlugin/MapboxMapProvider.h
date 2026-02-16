@@ -8,7 +8,7 @@
  ****************************************************************************/
 
 #pragma once
-
+#include "QGCApplication.h" //edit
 #include "MapProvider.h"
 
 static const quint32 AVERAGE_MAPBOX_SAT_MAP     = 15739;

@@ -31,9 +31,76 @@ import QGroundControl.Vehicle       1.0
 
 import QGCCwQml.QGCCwGimbalController 1.0
 import QGCCwGimbal.Controls 1.0
+import QGroundControl.CW 1.0 // edit
+import QGC.Gimbal 1.0
+
 
 Item {
     id: _root
+    // for kb controller
+    CwGimbalController {
+        id: cwCtrl
+        Component.onCompleted: {
+            console.log("[CW] Initializing cwCtrl connection")
+        }
+    }
+    Item {
+        id: gimbalKeyboardControl
+        focus: true
+        Keys.enabled: true
+
+        //property real gimbalStep: 5
+
+        Component.onCompleted: {
+            forceActiveFocus()
+            console.log("[GIMBAL][QML] Keyboard gimbal control ready")
+        }
+
+        // ⬅️ yaw left
+        Shortcut {
+            sequence: "Left"
+            context: Qt.ApplicationShortcut
+            onActivated: {
+                console.log("[GIMBAL][QML] LEFT pressed")
+                cwCtrl.yawLeft(100)
+            }
+        }
+
+        // ➡️ yaw right
+        Shortcut {
+            sequence: "Right"
+            context: Qt.ApplicationShortcut
+            onActivated: {
+                console.log("[GIMBAL][QML] RIGHT pressed")
+                cwCtrl.yawRight(100)
+            }
+        }
+
+        // ⬆️ pitch up
+        Shortcut {
+            sequence: "Up"
+            context: Qt.ApplicationShortcut
+            onActivated: {
+                console.log("[GIMBAL][QML] UP pressed")
+                cwCtrl.pitchUp(100)
+            }
+        }
+
+        // ⬇️ pitch down
+        Shortcut {
+            sequence: "Down"
+            context: Qt.ApplicationShortcut
+            onActivated: {
+                console.log("[GIMBAL][QML] DOWN pressed")
+                cwCtrl.pitchDown(100)
+            }
+        }
+    }
+
+
+    //
+
+
 
     // These should only be used by MainRootWindow
     property var planController:    _planController
@@ -71,6 +138,15 @@ Item {
     property int _dataShowLabelSize: ScreenTools.isMobile ? ScreenTools.mediumFontPointSize*0.6 : ScreenTools.mediumFontPointSize*0.8
     property int _dataShowValueSize: ScreenTools.isMobile ? ScreenTools.mediumFontPointSize*0.75 : ScreenTools.mediumFontPointSize*1.2
     property int _radiusValueSize: ScreenTools.defaultFontPixelWidth / 2
+    property bool _camIsMain: !_mainWindowIsMap
+
+    property real _pipHeight: (_camIsMain && _pipOverlay.visible)
+                              ? _pipOverlay.height
+                              : 0
+    property bool camIsMain: !_mainWindowIsMap
+
+
+    //
 
     function _calcCenterViewPort() {
         var newToolInset = Qt.rect(0, 0, width, height)
@@ -90,15 +166,25 @@ Item {
 
     Item {
         id: root
-        anchors.top: parent.top
-        anchors.topMargin: ScreenTools.defaultFontPixelWidth/1.4
-        x:  ScreenTools.isMobile ? _root.width/4 : _root.width/3.5 //ScreenTools.defaultFontPixelWidth  // _root.width/5 //  (_root.width - _root.width/2)/2  //new add 3   - dataShow2.width*2.3
+        //anchors.top: parent.top
+        //anchors.topMargin: ScreenTools.defaultFontPixelWidth/1.4
+        //x:  ScreenTools.isMobile ? _root.width/4 : _root.width/3.5 //ScreenTools.defaultFontPixelWidth  // _root.width/5 //  (_root.width - _root.width/2)/2  //new add 3   - dataShow2.width*2.3
         z:   QGroundControl.zOrderTopMost
+        width: buttonColumn.implicitWidth
+        height: buttonColumn.implicitHeight
+        anchors {
+            right: parent.right
+            //verticalCenter: parent.verticalCenter
+            //verticalCenterOffset: -ScreenTools.defaultFontPixelHeight * 2.5
+            topMargin: ScreenTools.defaultFontPixelHeight * 15
+            rightMargin: ScreenTools.defaultFontPixelWidth * 1.5
+        }
+        visible: !_mainWindowIsMap
 //        anchors.verticalCenter: _root.verticalCenter
 //        visible:  widgetLayer.isVisibleBtn  // QGCCwGimbalController.remoteValid
-        Row {
+        Column {
             z: QGroundControl.zOrderTopMost+1   //new add 3
-            id: buttonRow
+            id: buttonColumn
             spacing:  ScreenTools.defaultFontPixelWidth/1.7
 
             CwGimbalBtn {
@@ -111,88 +197,50 @@ Item {
             }
 
             CwGimbalBtn {
-                iconSource: lockBtn.showHighlight ? "Lock.png" : (followBtn.showHighlight ? "Follow.png" : (orthoviewBtn.showHighlight ? "Orthoview.png" : (gazeBtn.showHighlight ? "Gaze.png" : (fpvBtn.showHighlight ? "FPV.png": "Mode.png")) ))  // "Mode.png"
-                iconMarkShow: true
-                showHighlight: (lockBtn.showHighlight || followBtn.showHighlight || orthoviewBtn.showHighlight || gazeBtn.showHighlight || fpvBtn.showHighlight) ? true: false
-                overlayColor: (showHighlight || ScreenTools.isMobile)? "#000" : "#fff"
+                id:lockBtn
+                iconSource: "Lock.png"
+                showHighlight: QGCCwGimbalController.modeRaw === 1
+                overlayColor: (QGCCwGimbalController.modeRaw === 1 || ScreenTools.isMobile)? "#000" : "#fff"
                 onBtnClicked: {
-                    modeSelectRect.visible = !modeSelectRect.visible
-                    if(modeSelectRect.visible){
-                        popupBox.visible = false;
-                    }
+                    QGCCwGimbalController.modeSwitch(1);
                 }
-                Rectangle {
-                    z: QGroundControl.zOrderTopMost+1
-                    id: modeSelectRect
-                    anchors.top: parent.bottom
-                    anchors.topMargin: ScreenTools.defaultFontPixelWidth/2
-                    anchors.left: parent.left
-                    visible: false
-                    color: ScreenTools.isMobile ? Qt.rgba(1,1,1,0.4) : Qt.rgba(0,0,0,0.4)
-                    radius: _radiusValueSize
-                    height: modeColumn.height
-                    width: modeColumn.width
+            }
+            CwGimbalBtn {
+                id:followBtn
+                iconSource: "Follow.png"
+                showHighlight: QGCCwGimbalController.modeRaw === 0
+                overlayColor: (QGCCwGimbalController.modeRaw === 0 || ScreenTools.isMobile)? "#000" : "#fff"
+                onBtnClicked: {
+                    QGCCwGimbalController.modeSwitch(0);
+                }
+            }
+            CwGimbalBtn {
+                id:orthoviewBtn
+                iconSource: "Orthoview.png"
+                showHighlight: QGCCwGimbalController.modeRaw === 2
+                overlayColor: (QGCCwGimbalController.modeRaw === 2 || ScreenTools.isMobile) ? "#000" : "#fff"
+                onBtnClicked: {
+                    QGCCwGimbalController.modeSwitch(2);
+                }
+            }
 
-                    Column {
-                        id: modeColumn
-                        spacing:  ScreenTools.defaultFontPixelWidth * 0.5
-                        CwGimbalBtn {
-                            id:lockBtn
-                            iconSource: "Lock.png"
-                            showHighlight: QGCCwGimbalController.modeRaw === 1 ? true: false
-                            overlayColor: (QGCCwGimbalController.modeRaw === 1 || ScreenTools.isMobile)? "#000" : "#fff"
-                            onBtnClicked: {
-                                modeSelectRect.visible = QGCCwGimbalController.trackBtnState = false
-                                QGCCwGimbalController.modeSwitch(1);
-                            }
-                        }
+            CwGimbalBtn {
+                id:gazeBtn
+                iconSource: "Gaze.png"
+                showHighlight: QGCCwGimbalController.modeRaw === 4
+                overlayColor: (QGCCwGimbalController.modeRaw === 4 || ScreenTools.isMobile) ? "#000" : "#fff"
+                onBtnClicked: {
+                    QGCCwGimbalController.modeSwitch(4);
+                }
+            }
 
-                        CwGimbalBtn {
-                            id:followBtn
-                            iconSource: "Follow.png"
-                            showHighlight: QGCCwGimbalController.modeRaw === 0 ? true: false
-                            overlayColor: (QGCCwGimbalController.modeRaw === 0 || ScreenTools.isMobile)? "#000" : "#fff"
-                            onBtnClicked: {
-                                modeSelectRect.visible = QGCCwGimbalController.trackBtnState = false
-                                QGCCwGimbalController.modeSwitch(0);
-                            }
-                        }
-
-                        CwGimbalBtn {
-                            id:orthoviewBtn
-                            iconSource: "Orthoview.png"
-                            showHighlight: QGCCwGimbalController.modeRaw === 2 ? true: false
-                            overlayColor: (QGCCwGimbalController.modeRaw === 2 || ScreenTools.isMobile) ? "#000" : "#fff"
-
-                            onBtnClicked: {
-                                modeSelectRect.visible = false
-                                QGCCwGimbalController.modeSwitch(2);
-                            }
-                        }
-
-                        CwGimbalBtn {
-                            id:gazeBtn
-                            iconSource: "Gaze.png"
-                            showHighlight: QGCCwGimbalController.modeRaw === 4 ? true: false
-                            overlayColor: (QGCCwGimbalController.modeRaw === 4 || ScreenTools.isMobile) ? "#000" : "#fff"
-                            onBtnClicked: {
-                                modeSelectRect.visible = false
-                                QGCCwGimbalController.modeSwitch(4);
-                            }
-                        }
-
-                        CwGimbalBtn {
-                            id:fpvBtn
-                            iconSource: "FPV.png"
-                            showHighlight: QGCCwGimbalController.modeRaw === 5 ? true: false
-                            overlayColor: (QGCCwGimbalController.modeRaw === 5 || ScreenTools.isMobile) ? "#000" : "#fff"
-                            onBtnClicked: {
-                                modeSelectRect.visible = false
-                                QGCCwGimbalController.modeSwitch(7);
-                            }
-                        }
-                    }
-
+            CwGimbalBtn {
+                id:fpvBtn
+                iconSource: "FPV.png"
+                showHighlight: QGCCwGimbalController.modeRaw === 5
+                overlayColor: (QGCCwGimbalController.modeRaw === 5 || ScreenTools.isMobile) ? "#000" : "#fff"
+                onBtnClicked: {
+                    QGCCwGimbalController.modeSwitch(7);
                 }
             }
 
@@ -218,18 +266,23 @@ Item {
                }
             }
 
+            // edit
             Popup {
                 id: popupBox
-                x: ircutBtn.x + ircutBtn.width/2 - width/2
-                y: ircutBtn.y + ircutBtn.height*1.3
-                width: _labelWidth*1.2 + _valueWidth + _margins*4.8
-                height:{
+                // 1. ย้ายมาด้านซ้าย: ตำแหน่ง x ของปุ่ม ลบด้วยความกว้างของ popup และลบระยะห่าง (เช่น 10-15 pixels)
+                x: ircutBtn.x - width - 15
+
+                // 2. ปรับให้กึ่งกลางแนวตั้ง: กึ่งกลางของปุ่ม ลบด้วยครึ่งหนึ่งของความสูง popup
+                y: ircutBtn.y + (ircutBtn.height / 2) - (height / 2)
+
+                width: _labelWidth * 1.2 + _valueWidth + _margins * 4.8
+                height: {
                     var h = 0;
                     if (nightModeGrid.visible) h += _switchBtnHe;
                     if (fullColorGrid.visible) h += _switchBtnHe + contentColumn.spacing;
                     if (lampGrid.visible) h += _switchBtnHe + contentColumn.spacing;
-                    return h + contentColumn.padding*2;
-                } // (QGCCwGimbalController.devideType == "D-80N") ? (_switchBtnHe*3 + _margins*8) :(QGCCwGimbalController.lampAvailable ? (_switchBtnHe*2 + _margins*6) : (_switchBtnHe + _margins*3))
+                    return h + contentColumn.padding * 2;
+                }
                 padding: 0
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
                 visible: false
@@ -237,15 +290,14 @@ Item {
                     color: ScreenTools.isMobile ? Qt.rgba(1,1,1,0.6) : Qt.rgba(0,0,0,0.6)
                     radius: 4
 
-                    // 正三角部分
+                    // 3. ปรับแต่งลูกศรสามเหลี่ยมให้ชี้ไปทางขวา
                     Canvas {
                         id: triangle
-                        width: 20
-                        height: 10
+                        width: 10
+                        height: 20
                         anchors {
-                            top: parent.top
-                            horizontalCenter: parent.horizontalCenter
-                            topMargin: -10
+                            left: parent.right // ให้ลูกศรติดขอบขวาของ Popup
+                            verticalCenter: parent.verticalCenter // ให้อยู่กึ่งกลางแนวตั้ง
                         }
                         onPaint: {
                             var ctx = getContext("2d")
@@ -254,17 +306,17 @@ Item {
                             ctx.lineWidth = 0
 
                             ctx.beginPath()
-                            ctx.moveTo(width/2, 0)
-                            ctx.lineTo(0, height)
-                            ctx.lineTo(width, height)
+                            ctx.moveTo(0, 0)          // จุดบนซ้าย
+                            ctx.lineTo(width, height/2) // จุดปลายแหลม (ขวากลาง)
+                            ctx.lineTo(0, height)     // จุดล่างซ้าย
                             ctx.closePath()
 
                             ctx.fill()
                             ctx.stroke()
-
                         }
                     }
                 }
+                //
                 contentItem: Column {
                     id: contentColumn
                     padding: _margins*1.6
@@ -451,7 +503,7 @@ Item {
                                 switchControl.isCheckedOn = true;
                                 switchControl.isCheckedOff = false;
                                 if(!showHighlight){
-                                    QGCCwGimbalController.spotTempSwitch(0,0,0x00);   
+                                    QGCCwGimbalController.spotTempSwitch(0,0,0x00);
                                 }
                             }
                         }
@@ -509,8 +561,8 @@ Item {
         Rectangle{
             id: spotTempRect
             visible: spotTempBtn.showHighlight
-            anchors.top: buttonRow.bottom
-            anchors.left: buttonRow.left
+            anchors.top: buttonColumn.bottom
+            anchors.left: buttonColumn.left
             anchors.topMargin: ScreenTools.defaultFontPixelWidth/2
             color:ScreenTools.isMobile ? Qt.rgba(1,1,1,0.4) : Qt.rgba(0,0,0,0.4)
             height : switchBox.height
@@ -614,10 +666,16 @@ Item {
         height: ScreenTools.isMobile ? (timeRec.visible ? ScreenTools.defaultFontPixelWidth* 5 : ScreenTools.defaultFontPixelWidth* 3.8) : ScreenTools.defaultFontPixelWidth* 7.2 // 5.2
         anchors.right: parent.right
         anchors.rightMargin: ScreenTools.isMobile ? 0 : ScreenTools.defaultFontPixelWidth * 2
-        anchors.bottom: infoCont.top
-        anchors.bottomMargin: ScreenTools.isMobile ?  ScreenTools.defaultFontPixelWidth*0.8 : ScreenTools.defaultFontPixelWidth * 3
+        anchors.bottom: infoCont.bottom
+        //anchors.bottomMargin: ScreenTools.defaultFontPixelWidth * 20
+        //anchors.bottomMargin: ScreenTools.isMobile ?  ScreenTools.defaultFontPixelWidth*0.8 : ScreenTools.defaultFontPixelWidth * 3
+        anchors.bottomMargin: ScreenTools.isMobile
+            ? ScreenTools.defaultFontPixelWidth * 1
+            : ScreenTools.defaultFontPixelWidth * 2
+
         z: QGroundControl.zOrderTopMost
         color: ScreenTools.isMobile ? Qt.rgba(1,1,1,0.4) : Qt.rgba(0,0,0,0.35)
+        visible: !_mainWindowIsMap
         MouseArea {
             anchors.fill: parent
             propagateComposedEvents: false
@@ -761,16 +819,35 @@ Item {
     }
 
     //info
+    property real uiScale: 1
     Rectangle{
        id: infoCont
-       width:ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth * 14 : ((QGCCwGimbalController.modeRaw === 0 || QGCCwGimbalController.modeRaw === 8) ? ScreenTools.defaultFontPixelWidth * 19.8 : ScreenTools.defaultFontPixelWidth * 18.6)  // 20.1
-//       height:ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth * 20.5 : ScreenTools.defaultFontPixelWidth * 36 //topTab.height + valInfo.height
-       implicitHeight: topTab.height + valInfo.implicitHeight
+       scale: uiScale
+       transformOrigin: Item.BottomLeft
+       width: (ScreenTools.isMobile
+               ? ScreenTools.defaultFontPixelWidth * 14
+               : ((QGCCwGimbalController.modeRaw === 0 || QGCCwGimbalController.modeRaw === 8)
+                   ? ScreenTools.defaultFontPixelWidth * 19.8
+                   : ScreenTools.defaultFontPixelWidth * 18.6)
+              ) * uiScale
+
+       implicitHeight: (topTab.height + valInfo.implicitHeight) * uiScale
+
        color: ScreenTools.isMobile ? Qt.rgba(1,1,1,0.6) : Qt.rgba(0,0,0,0.6)
-       anchors.bottom: parent.bottom
-       anchors.right: parent.right
        z:   QGroundControl.zOrderTopMost
        visible: root.visible
+
+       // --- ตำแหน่ง (ย้ายจากขวาล่าง → ซ้ายล่าง) ---
+       anchors.left: parent.left
+       anchors.bottom: parent.bottom
+       anchors.leftMargin: ScreenTools.defaultFontPixelWidth * 0.8
+       anchors.bottomMargin: ScreenTools.defaultFontPixelWidth * 28   // เหนือ Target Error
+
+       // --- หน้าตา ---
+       radius: 10
+       border.color: Qt.rgba(1,1,1,0.15)
+       border.width: 1
+
 
        Rectangle{
            id:topTab
@@ -1149,6 +1226,7 @@ Item {
         z:                      _fullItemZorder + 1
         parentToolInsets:       _toolInsets
         mapControl:             _mapControl
+        //visible: _mainWindowIsMap //edit
         visible:                !QGroundControl.videoManager.fullScreen
 //        property bool isVisibleBtn :  true// QGCCwGimbalController.remoteValid
         isVisibleBtn :  true
@@ -1211,7 +1289,7 @@ Item {
         id:                     mapControl
         planMasterController:   _planController
         rightPanelWidth:        ScreenTools.defaultFontPixelHeight * 9
-        pipMode:                !_mainWindowIsMap
+        //pipMode:                !_mainWindowIsMap
         toolInsets:             customOverlay.totalToolInsets
         mapName:                "FlightDisplayView"
     }
@@ -1220,6 +1298,288 @@ Item {
         id: videoControl
         _toolStripWidth:widgetLayer._toolStripWidth
     }
+
+    /*Row {
+        id: bottomBar
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        width: parent.width
+        height: _pipHeight
+        z: videoControl.z + 1 // ให้ Row อยู่บน FlyViewVideo
+        visible: !_mainWindowIsMap // แสดงเฉพาะตอน cam เป็น main (mainWindowIsMap=false)
+
+        Rectangle {
+            width: parent.width
+            height: parent.height
+            color: "lightblue"
+        }
+    }*/
+    Rectangle {
+        id: flightParamBox
+        width: 420
+        height: 70
+        visible: !_mainWindowIsMap
+        anchors {
+            bottom: parent.bottom
+            left: parent.left
+            bottomMargin: 10
+            leftMargin: 10
+        }
+        color: Qt.rgba(0, 0, 0, 0.4)
+        radius: 8
+        z: videoControl.z + 2
+
+        // ใช้ Row มารวมทุก Column ไว้ในแนวนอน
+        Row {
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 20   // ระยะห่างระหว่างแต่ละ Column
+
+            // ===== Flight Mode =====
+            Column {
+                spacing: 4
+                Text { text: "MODE"; font.pixelSize: 12; color: "white" }
+                Text { font.pixelSize: 16; font.bold: true; color: "white"; text: _activeVehicle ? _activeVehicle.flightMode : "-" }
+            }
+
+            // ===== Armed =====
+            Column {
+                spacing: 4
+                Text { text: "ARMED"; font.pixelSize: 12; color: "white" }
+                Text {
+                    font.pixelSize: 16
+                    font.bold: true
+                    color: _activeVehicle && _activeVehicle.armed ? "red" : "white"
+                    text: _activeVehicle && _activeVehicle.armed ? "YES" : "NO"
+                }
+            }
+
+            // ===== Battery =====
+            Column {
+                spacing: 4
+                Text { text: "BATTERY"; font.pixelSize: 12; color: "white" }
+                Text { font.pixelSize: 16; font.bold: true; color: "white"; text: _activeVehicle ? _activeVehicle.battery.percentRemaining + " %" : "-" }
+            }
+
+            // ===== Altitude =====
+            Column {
+                spacing: 4
+                Text { text: "ALT (m)"; font.pixelSize: 12; color: "white" }
+                Text { font.pixelSize: 16; font.bold: true; color: "white"; text: _activeVehicle ? _activeVehicle.altitudeRelative.toFixed(1) : "-" }
+            }
+
+            // ===== GPS =====
+            Column {
+                spacing: 4
+                Text { text: "GPS"; font.pixelSize: 12; color: "white" }
+                Text {
+                    font.pixelSize: 14
+                    color: "white"
+                    text: _activeVehicle && _activeVehicle.coordinate.isValid
+                        ? _activeVehicle.coordinate.latitude.toFixed(5) + ", " + _activeVehicle.coordinate.longitude.toFixed(5)
+                        : "-"
+                }
+            }
+        }
+    }
+
+    // edit for target pipeline
+    Rectangle {
+        id: targetPositionBox
+        width: 200
+        height: 130 // 1. ปรับความสูงเพิ่ม (จาก 110 เป็น 130) เพื่อให้พอดี
+        visible: !_mainWindowIsMap
+
+        // properties สำหรับเก็บค่าที่รับมาจาก Python
+        property string statusText: "Waiting..."
+        property string latText: "--"
+        property string lonText: "--"
+        property string altText: "--"
+        property string radText: "--" // 2. เพิ่มตัวแปรเก็บค่า Radius
+
+        anchors {
+            left: flightParamBox.left
+            bottom: flightParamBox.top
+            bottomMargin: 8
+        }
+
+        color: Qt.rgba(0, 0, 0, 0.45)
+        radius: 8
+        z: flightParamBox.z + 1
+
+        Timer {
+            id: targetUpdateTimer
+            interval: 2000
+            running: true
+            repeat: true
+            onTriggered: {
+                var xhr = new XMLHttpRequest();
+                xhr.open("GET", "http://localhost:8000/get_target", true);
+                xhr.onreadystatechange = function() {
+                    if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200) {
+                        var res = JSON.parse(xhr.responseText);
+                        targetPositionBox.statusText = res.msg;
+
+                        if (res.status === "success") {
+                            targetPositionBox.latText = res.lat.toFixed(7);
+                            targetPositionBox.lonText = res.lon.toFixed(7);
+                            targetPositionBox.altText = res.alt.toFixed(2) + " m";
+
+                            // 3. ดึงค่า Radius มาแสดง
+                            if (res.radius !== undefined) {
+                                 targetPositionBox.radText = res.radius.toFixed(2) + " m";
+                            } else {
+                                 targetPositionBox.radText = "N/A";
+                            }
+
+                        } else {
+                            targetPositionBox.latText = "--";
+                            targetPositionBox.lonText = "--";
+                            targetPositionBox.altText = "--";
+                            targetPositionBox.radText = "--";
+                        }
+                    }
+                }
+                xhr.send();
+            }
+        }
+
+        Column {
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 4
+
+            Text {
+                text: "Target Position (Centroid)"
+                color: "#FFD700" // สีทอง
+                font.bold: true
+                font.pixelSize: 14
+            }
+
+            Text {
+                text: "Status: " + targetPositionBox.statusText
+                color: "#AAAAAA"
+                font.pixelSize: 11
+                elide: Text.ElideRight
+                width: parent.width // ให้ตัดคำถ้า msg ยาวเกิน
+            }
+
+            Text {
+                text: "LAT: " + targetPositionBox.latText
+                color: "white"
+                font.family: "Monospace"
+            }
+            Text {
+                text: "LON: " + targetPositionBox.lonText
+                color: "white"
+                font.family: "Monospace"
+            }
+            Text {
+                text: "ALT: " + targetPositionBox.altText
+                font.bold: true
+                color: "#66FF66"
+            }
+
+            // 4. เพิ่มบรรทัดแสดง Radius
+            Text {
+                text: "Radius: " + targetPositionBox.radText
+                font.bold: true
+                color: "#00FFFF" // สีฟ้า Cyan ให้ดูเด่น
+            }
+        }
+    }
+
+    // send api
+    Rectangle {
+        id: sendDataBtn
+        width: 100
+        height: 40
+        radius: 4
+
+        property bool isSending: false
+
+        // สีปุ่ม: กดอยู่=เทา, ส่งอยู่=แดง, ปกติ=กรมท่า
+        color: sendMouseArea.pressed ? "#404040" : (isSending ? "#b00000" : "#0B161D")
+
+        border.color: "white"
+        border.width: 1
+        z: flightParamBox.z + 3
+
+        anchors.bottom: infoCont.bottom
+        anchors.right: parent.right
+        anchors.bottomMargin: ScreenTools.isMobile ? ScreenTools.defaultFontPixelWidth * 1 : ScreenTools.defaultFontPixelWidth * 2
+        anchors.rightMargin: 160
+        visible: !_mainWindowIsMap
+
+        // --- ฟังก์ชันสำหรับสั่ง Reset Server ---
+        function callResetApi() {
+            var xhr = new XMLHttpRequest();
+            // ยิงไปที่ API /reset ของ Python
+            xhr.open("POST", "http://localhost:8000/reset", true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === XMLHttpRequest.DONE) {
+                    console.log("Server Reset Status: " + xhr.responseText)
+                }
+            }
+            xhr.send();
+        }
+
+        // --- Timer แก้เป็น 10 วินาที ---
+        Timer {
+            id: repeatTimer
+            interval: 10000        // 🟢 แก้เป็น 10 วินาที (10000 ms)
+            repeat: true
+            running: parent.isSending
+            triggeredOnStart: false
+
+            onTriggered: {
+                console.log("Auto sending capture (10s interval)...")
+                if (cwCtrl) {
+                    cwCtrl.sendScreenCapture();
+                }
+            }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: parent.isSending ? "STOP" : "START"
+            color: "white"
+            font.bold: true
+        }
+
+        MouseArea {
+            id: sendMouseArea
+            anchors.fill: parent
+            onClicked: {
+                // สลับสถานะ
+                sendDataBtn.isSending = !sendDataBtn.isSending
+
+                if (sendDataBtn.isSending) {
+                    // --- กรณีเริ่มกด START ---
+                    console.log("System STARTED. Resetting Server & Sending first packet...")
+
+                    // 1. 🟢 สั่งล้างข้อมูลเก่าทิ้งก่อน (Reset)
+                    sendDataBtn.callResetApi();
+
+                    // 2. ส่งรูปแรกทันที
+                    if (cwCtrl) {
+                        cwCtrl.sendScreenCapture();
+                    }
+
+                    // 3. หลังจากนี้ Timer จะทำงานทุก 10 วินาที
+
+                } else {
+                    // --- กรณีกด STOP ---
+                    console.log("System STOPPED.")
+                    // Timer หยุดเองเพราะ running ผูกกับ isSending
+                }
+            }
+        }
+    }
+
 
     Rectangle{
         id:areaTempBg
@@ -1654,7 +2014,7 @@ Item {
 
     QGCPipOverlay {
         id:                     _pipOverlay
-        anchors.left:           parent.left
+        anchors.right:           parent.right
         anchors.bottom:         parent.bottom
         anchors.margins:        _toolsMargin
         item1IsFullSettingsKey: "MainFlyWindowIsMap"
@@ -1665,4 +2025,5 @@ Item {
         show:                   !QGroundControl.videoManager.fullScreen &&
                                     (videoControl.pipState.state === videoControl.pipState.pipState || mapControl.pipState.state === mapControl.pipState.pipState)
     }
+
 }

@@ -18,7 +18,12 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
 
     // Register Qml Singletons
-    qmlRegisterSingletonType<QGCCwGimbalController> ("QGCCwQml.QGCCwGimbalController",    1, 0, "QGCCwGimbalController",  QGCCwGimbalSingletonFactory);
+    //qmlRegisterSingletonType<QGCCwGimbalController> ("QGCCwQml.QGCCwGimbalController",    1, 0, "QGCCwGimbalController",  QGCCwGimbalSingletonFactory);
+    qmlRegisterSingletonType<QGCCwGimbalController>("QGCCwQml.QGCCwGimbalController", 1, 0, "QGCCwGimbalController",
+        [](QQmlEngine*, QJSEngine*) -> QObject* {
+            return new QGCCwGimbalController();
+        });
+
 
     QQmlApplicationEngine engine;
     engine.addImportPath("qrc:/");
